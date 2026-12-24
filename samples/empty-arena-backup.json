@@ -1,0 +1,20 @@
+{
+  "format": "hsg-english-arena-backup",
+  "version": 1,
+  "createdAt": "sample-empty-backup",
+  "stores": {
+    "exams": [],
+    "attempts": [],
+    "drafts": [],
+    "recordings": [],
+    "sessions": [],
+    "settings": [
+      { "key": "theme", "value": "light" },
+      { "key": "fontScale", "value": 1 },
+      { "key": "dailyGoalMinutes", "value": 15 },
+      { "key": "autoSubmit", "value": false },
+      { "key": "xp", "value": 0 }
+    ],
+    "review": []
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "schemaVersion": "1.0.0",
+  "packageType": "hsg-exam",
+  "exam": {
+    "id": "demo-hsg-english-arena-001",
+    "title": "Fictional English Skills Demonstration",
+    "year": 2026,
+    "source": "Fictional demonstration content — not an official HSG paper",
+    "examinationType": "Demonstration package",
+    "instructions": "This package exists only to demonstrate the import and practice features. It is not authentic examination material.",
+    "tags": ["fictional", "sample", "import demonstration"],
+    "sections": [
+      {
+        "id": "demo-reading-section",
+        "title": "Reading",
+        "skill": "reading",
+        "instructions": "Read the fictional passage and answer the questions.",
+        "tasks": [
+          {
+            "id": "demo-reading-task",
+            "title": "A quieter city",
+            "instructions": "Use only the information in the passage.",
+            "content": [
+              { "type": "heading", "text": "A quieter city" },
+              { "type": "paragraph", "label": "A", "text": "In the fictional town of Lumen, the council converted an unused rail corridor into a green walking route. The first section opened near the central library and linked three neighbourhoods." },
+              { "type": "paragraph", "label": "B", "text": "The route was not designed to replace every journey by car. Instead, planners hoped it would make short trips easier on foot and give residents a calmer place to meet. A small survey found that more people walked to nearby shops after the path opened." },
+              { "type": "paragraph", "label": "C", "text": "The council is collecting another year of travel data before deciding whether to extend the route. Local businesses have asked for clearer signs, while residents have requested more benches and shade." }
+            ],
+            "questions": [
+              {
+                "id": "demo-r-q1", "number": 1, "type": "single-choice", "prompt": "What was the first section of the route intended to connect?", "options": ["Three neighbourhoods", "The town hall and station", "Two schools and a park", "Several towns in the region"], "acceptedAnswers": ["Three neighbourhoods"], "answer": "Three neighbourhoods", "marks": 1, "marking": { "method": "exact" }, "explanation": "Paragraph A says the route linked three neighbourhoods.", "sourcePage": 2, "verification": { "status": "verified" }
+              },
+              {
+                "id": "demo-r-q2", "number": 2, "type": "true-false-not-given", "prompt": "The council planned the route as a complete replacement for car journeys.", "options": ["TRUE", "FALSE", "NOT GIVEN"], "acceptedAnswers": ["FALSE"], "answer": "FALSE", "marks": 1, "marking": { "method": "normalized" }, "explanation": "Paragraph B explicitly says the route was not designed to replace every car journey.", "sourcePage": 2, "verification": { "status": "verified" }
+              },
+              {
+                "id": "demo-r-q3", "number": 3, "type": "paragraph-matching", "prompt": "Which paragraph mentions a request for more places to sit?", "items": [{ "label": "Request for more benches" }], "options": ["A", "B", "C"], "acceptedAnswers": [["C"]], "marks": 1, "marking": { "method": "exact" }, "explanation": "Paragraph C reports a request for more benches.", "sourcePage": 2, "verification": { "status": "verified" }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "demo-grammar-section",
+        "title": "Lexico-grammar",
+        "skill": "lexico-grammar",
+        "tasks": [
+          {
+            "id": "demo-cloze-task", "title": "Open cloze: local projects", "instructions": "Complete each blank with one word.",
+            "content": "Small community projects can have a lasting effect when residents work together.",
+            "questions": [
+              { "id": "demo-g-q1", "number": 1, "type": "multiple-gap-fill", "prompt": "Complete the sentence: The project succeeded because it was planned ___ residents and supported ___ the local library.", "blanks": [{ "id": "a", "label": "Blank 1" }, { "id": "b", "label": "Blank 2" }], "acceptedAnswers": [["by", "by"]], "marks": 2, "marking": { "method": "partial" }, "explanation": "The fictional key uses “by” for both agent phrases.", "verification": { "status": "verified" } },
+              { "id": "demo-g-q2", "number": 2, "type": "word-formation", "prompt": "The organisers measured the project's long-term ___. (EFFECT)", "acceptedAnswers": ["effectiveness", "effect"], "marks": 1, "marking": { "method": "normalized", "normalization": { "caseSensitive": false, "ignorePunctuation": true } }, "explanation": "This fictional demonstration accepts two configured alternatives.", "verification": { "status": "verified" } }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "demo-listening-section",
+        "title": "Listening",
+        "skill": "listening",
+        "instructions": "In a real package, use the local audio asset referenced below.",
+        "tasks": [
+          {
+            "id": "demo-listening-task", "title": "A community radio announcement", "instructions": "Listen and answer the questions.",
+            "audio": [{ "path": "assets/audio/demo-announcement.wav", "mimeType": "audio/wav", "durationSeconds": 42 }],
+            "transcript": "Fictional demonstration transcript. It remains hidden during the question attempt.",
+            "questions": [
+              { "id": "demo-l-q1", "number": 1, "type": "single-choice", "prompt": "What time does the fictional workshop begin?", "options": ["9:00", "9:30", "10:00"], "marking": { "method": "unavailable" }, "marks": 1, "sourcePage": 5, "verification": { "status": "unverified", "note": "No official answer key is supplied in this demonstration." } }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "demo-writing-section",
+        "title": "Writing",
+        "skill": "writing",
+        "tasks": [
+          {
+            "id": "demo-writing-task", "title": "Short response: public spaces", "instructions": "Write 120–150 words discussing one change that could make a public space more welcoming.", "outputType": "Discussion response", "minWords": 120, "maxWords": 150,
+            "questions": [{ "id": "demo-w-q1", "type": "custom", "prompt": "Write your response using the Writing Studio.", "marks": 0, "marking": { "method": "manual" }, "verification": { "status": "verified" } }]
+          }
+        ]
+      }
+    ]
+  },
+  "transcriptionNotes": [{ "page": 5, "questionId": "demo-l-q1", "note": "The listening key is intentionally unavailable in this fictional package.", "confidence": 1 }]
+}
