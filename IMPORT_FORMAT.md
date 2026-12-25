@@ -60,3 +60,34 @@ The stable examination `id` detects a duplicate. The preview asks before replaci
 ## Fictional sample
 
 `samples/demo-exam.json` demonstrates reading, true/false/not-given, paragraph matching, cloze, listening media references, writing, and an intentionally unavailable answer key. All text is fictional demonstration content and must not be represented as an official examination.
+
+## What the current renderer can display (important)
+
+The schema preserves unknown JSON properties, but preserving data does not automatically create a visual component. In schema 1.0.0, the current application renderer has a finite set of display and response controls:
+
+- `single-choice` and `true-false-not-given`: radio options.
+- `multiple-select`: checkboxes.
+- `matching`, `paragraph-matching`, `matching-headings`, and `ordering`: one selectable option for each item.
+- Questions with `blanks[]`: one text input per blank, with answer positions preserved.
+- Other supported written-response formats, including `sentence-transformation`, `error-correction`, `short-answer`, and `custom`: a free-response text area unless a more specific built-in control applies.
+
+Task content blocks currently render `heading`, `paragraph`, `list`, `table`, `image`, `quote`, and text-only `custom` blocks. Unsupported block types are rejected during preview rather than silently disappearing. An image must be referenced by an `image` content block and packaged asset, for example:
+
+```json
+{
+  "type": "image",
+  "asset": { "path": "assets/images/figure-1.png", "mimeType": "image/png" },
+  "alt": "Diagram supplied with the original paper",
+  "caption": "Figure 1"
+}
+```
+
+The image file must be present inside the `.hsgpack`. A bare `task.images[]` asset reference is recognised for missing-file warnings, but is not automatically laid out as an inline passage image. The preview warns when these references are not placed in `task.content`.
+
+### What happens with an unfamiliar exercise?
+
+If its visual material can be represented with the existing content blocks and its response can be represented with one of the existing controls, it can usually be imported as data without changing application code. For example, a new passage about a diagram can use paragraph/table/image blocks, while a novel instruction asking the learner to choose one location can use a supported choice or matching response.
+
+However, setting `type` to a brand-new value is rejected by schema 1.0.0 validation. Setting `type` to `custom` allows the question to import, and unknown fields are preserved, but the current renderer displays a generic text area; it does not interpret arbitrary custom layout or interaction fields. Unknown properties are therefore forward-compatible storage, not an extensible plug-in system yet. The same restriction applies to passage blocks: the importer validates the supported block vocabulary, and new visual block types require an explicit renderer implementation.
+
+Do not embed raw HTML or JavaScript in JSON. The application treats imported text as data and escapes it. To support genuinely new layouts or response interactions, the renderer and schema must be deliberately extended (ideally through declarative content blocks and a versioned response-control registry), then covered by tests.

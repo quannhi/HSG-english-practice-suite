@@ -21,9 +21,19 @@
         "title": { "type": "string", "minLength": 1 },
         "year": { "type": ["integer", "string"] },
         "source": { "type": "string" },
+        "issuingAuthority": { "type": "string" },
+        "competitionName": { "type": "string" },
         "examinationType": { "type": "string", "minLength": 1 },
         "province": { "type": "string" },
         "level": { "type": "string" },
+        "round": { "type": "string" },
+        "subject": { "type": "string" },
+        "examDate": { "type": "string" },
+        "session": { "type": "string" },
+        "originalDocumentFilename": { "type": "string" },
+        "sourceDocumentId": { "type": "string" },
+        "sourceDocumentIds": { "type": "array", "items": { "type": "string" } },
+        "sourceDocuments": { "type": "array", "items": { "$ref": "#/$defs/sourceDocument" } },
         "totalDurationMinutes": { "type": "number", "minimum": 0 },
         "totalMarks": { "type": "number", "minimum": 0 },
         "difficulty": { "type": "string" },
@@ -44,6 +54,9 @@
         "instructions": { "type": "string" },
         "durationMinutes": { "type": "number", "minimum": 0 },
         "maximumMarks": { "type": "number", "minimum": 0 },
+        "sourceDocumentId": { "type": "string" },
+        "pageStart": { "type": "integer", "minimum": 1 },
+        "pageEnd": { "type": "integer", "minimum": 1 },
         "tasks": { "type": "array", "items": { "$ref": "#/$defs/task" } }
       },
       "additionalProperties": true
@@ -56,6 +69,9 @@
         "title": { "type": "string", "minLength": 1 },
         "instructions": { "type": "string" },
         "durationMinutes": { "type": "number", "minimum": 0 },
+        "sourceDocumentId": { "type": "string" },
+        "pageStart": { "type": "integer", "minimum": 1 },
+        "pageEnd": { "type": "integer", "minimum": 1 },
         "content": { "oneOf": [{ "type": "string" }, { "type": "array", "items": { "$ref": "#/$defs/contentBlock" } }] },
         "audio": { "type": "array", "items": { "oneOf": [{ "type": "string" }, { "$ref": "#/$defs/assetRef" }] } },
         "images": { "type": "array", "items": { "$ref": "#/$defs/assetRef" } },
@@ -83,6 +99,19 @@
       "properties": { "path": { "type": "string", "minLength": 1 }, "mimeType": { "type": "string" }, "title": { "type": "string" }, "durationSeconds": { "type": "number", "minimum": 0 } },
       "additionalProperties": true
     },
+    "sourceDocument": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "path": { "type": "string" },
+        "title": { "type": "string" },
+        "fileName": { "type": "string" },
+        "mimeType": { "const": "application/pdf" },
+        "pageCount": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": true
+    },
     "question": {
       "type": "object",
       "required": ["id", "type", "prompt", "marking"],
@@ -101,6 +130,7 @@
         "marking": { "$ref": "#/$defs/marking" },
         "explanation": { "type": "string" },
         "sourcePage": { "type": ["integer", "string"] },
+        "sourceDocumentId": { "type": "string" },
         "verification": { "type": "object", "properties": { "status": { "enum": ["verified", "uncertain", "unverified"] }, "note": { "type": "string" }, "confidence": { "type": "number", "minimum": 0, "maximum": 1 } }, "additionalProperties": true }
       },
       "additionalProperties": true

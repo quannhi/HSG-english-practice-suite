@@ -7,9 +7,18 @@ export function rankFor(xp = 0) {
   let index = 0; for (let i = 0; i < RANKS.length; i++) if (xp >= RANKS[i].xp) index = i;
   return { ...RANKS[index], index, next: RANKS[index + 1] || null };
 }
+export function localDateKey(value = new Date()) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (!Number.isFinite(date.getTime())) return null;
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 export function activitySummary(attempts, settings = {}) {
-  const days = new Set(attempts.map(a => new Date(a.finishedAt || a.startedAt).toISOString().slice(0, 10)));
-  const today = new Date(); const toKey = date => date.toISOString().slice(0, 10);
+  const days = new Set(attempts.map(a => localDateKey(a.finishedAt || a.startedAt)).filter(Boolean));
+  const today = new Date(); const toKey = date => localDateKey(date);
   let streak = 0; const cursor = new Date(today); cursor.setHours(0, 0, 0, 0);
   if (!days.has(toKey(cursor))) cursor.setDate(cursor.getDate() - 1);
   while (days.has(toKey(cursor)) && streak < 3650) { streak++; cursor.setDate(cursor.getDate() - 1); }

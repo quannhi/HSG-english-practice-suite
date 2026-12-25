@@ -22,21 +22,33 @@ To stop the server, press `Ctrl+C` in its terminal. Data remains in the browser 
 4. Create independent writing or speaking prompts from their studios. Neither module depends on an imported exam.
 5. Use **Settings & backup** to export a complete restore point.
 
+Attach a source PDF from the Import Centre. A full paper opens in the integrated exam workspace with a section/part map, PDF page navigation, answer controls, saved answers, and page notes. The PDF.js viewer and worker are vendored locally; the viewer does not send documents to a remote service. Scanned PDFs render, while search depends on selectable text.
+
+The **Mistake Bank** records automatically scored errors, keeps their source context, and supports spaced revision. **Quick Practice** selects answerable task groups from the imported library. XP remains separate from the Shop wallet; coins, purchases, cosmetics, and utility use are saved locally. Practice analytics wait for five scored responses before labelling a skill or question type.
+
 ## Project structure
 
 - `src/app.js` — application shell, views, navigation, and workflow coordination.
-- `src/db.js` — IndexedDB repositories and atomic store replacement for restore.
+- `src/db.js` — IndexedDB repositories, versioned migrations, and atomic attempt, mistake, coin, and utility writes.
 - `src/exam-package.js` — schema validation, JSON/HSG Pack import, media warnings, and ZIP export.
+- `src/pdf-viewer.js` — PDF.js browser viewer integration and document inspection.
+- `src/analytics.js` — attempt breakdowns, section comparisons, and performance sorting.
+- `src/mistake-bank.js` — canonical mistake records, answer diagnostics, and spaced-review transitions.
+- `src/quick-practice.js` — context-preserving task selection for Quick Practice.
+- `src/economy.js` — independent coin rewards and local Shop catalogue.
+- `src/practice-progression.js` and `src/practice-tools.js` — skill statistics, revision streaks, combos, and optional utility rules.
 - `src/score.js` — reusable exact, normalised, partial, manual, and unavailable-key marking.
+- `src/answer-state.js` — safe ordered collection of multi-select, matching, and multi-blank answer state.
 - `src/progress.js` — rank, streak, and XP rules.
 - `src/styles.css` — responsive light/dark design system.
 - `schema/exam.schema.json` and `IMPORT_FORMAT.md` — versioned content contract.
+- `vendor/pdfjs/` — locally hosted PDF.js browser modules, worker, viewer CSS, support files, and license.
 - `samples/` — fictional sample paper and empty-state application backup.
-- `test/` — Node's built-in test suite for package validation and scoring.
+- `test/` — Node's built-in tests for imports, scoring, PDF/economy migrations, Mistake Bank transitions, practice selection, analytics, and rewards.
 
 ## Local data and privacy
 
-Exam papers, imported assets, practice sessions, answers, writing drafts and version snapshots, speaking recordings, review items, settings, and progress are stored in IndexedDB. The application makes no network requests for user content. The only network service is the local static server started by `npm start`.
+Exam papers, imported assets and source PDFs, page notes, practice sessions and answers, completed attempts, writing drafts and version snapshots, speaking recordings, review items, Mistake Bank history, settings, wallet, coin ledger, and inventory are stored in IndexedDB. Complete backups include these records and source PDFs. The application makes no network requests for user content. The only network service is the local static server started by `npm start`.
 
 Browser storage is scoped to the current browser profile and origin. Export a complete backup before clearing browser site data or changing profiles. Speaking recordings are only included in a backup if you choose the complete backup action.
 
@@ -46,6 +58,6 @@ Browser storage is scoped to the current browser profile and origin. Export a co
 npm test
 ```
 
-The tests cover schema validation, malformed/unsupported package cases, missing-media and unavailable-key warnings, ZIP round-tripping, accepted answers, partial credit, and unscored states. Manual browser checks are still needed for microphone permission, recording playback, responsive layouts, and user-specific browser behaviour.
+The tests cover schema validation, ZIP round-tripping, answer scoring, IndexedDB v1-to-v4 upgrades, Mistake Bank lifecycle, Quick Practice selection, analytics sample thresholds, economy rewards, and progression rules. Manual browser checks are still needed for PDF rendering/search, responsive layouts, microphone permission, and recording playback.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md), [IMPORT_FORMAT.md](IMPORT_FORMAT.md), and [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).

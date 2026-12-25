@@ -2,48 +2,45 @@
 
 ## Design decisions
 
-HSG English Arena is a static browser application made from native ES modules. The local environment had no cached React/Vite toolchain, and the application must operate without external services. The app therefore uses browser APIs directly and has no runtime dependency installation. `serve.mjs` is a small local-only static server; it does not accept writes or send study data anywhere.
-
-The main design boundary is between **exam content** and **application behaviour**. The practice runner consumes versioned data packages. Adding a new paper is an import operation rather than an application code change.
+HSG English Arena is a static browser application made from native ES modules. `serve.mjs` is a local-only static server; no account, external runtime service, or remote content upload is required. The exam package is the boundary between content and behavior: papers are validated at import, then rendered by shared practice components.
 
 ## Data flow
 
 ```text
-JSON / HSG Pack
-       │
-       ▼
-package reader → validator → preview/warnings → IndexedDB exams
-                                            │
-                                            ▼
-                                     reusable practice runner
-                                       │             │
-                                  scoring rules   attempts/review
+JSON / HSG Pack ─→ validation ─→ IndexedDB exam records ─┬→ exam / practice runner
+                                                         ├→ PDF workspace
+                                                         ├→ attempt analytics
+                                                         └→ Mistake Bank and revision
 
-Writing tasks → drafts/version snapshots ─┐
-Speaking tasks → local audio Blobs ───────┼→ IndexedDB → backup/export
-Settings/progress/session state ──────────┘
+Completed attempts ─→ scoring + mistake events + coin rewards ─→ IndexedDB
+Writing tasks ─→ drafts / versions ─┐
+Speaking tasks ─→ local audio blobs ├→ backup and export
+Settings / wallet / inventory ──────┘
 ```
 
 ## IndexedDB stores
 
-- `exams`: each paper, preserved metadata, sections/tasks/questions, and imported binary assets.
-- `attempts`: completed session snapshots and result rows.
-- `sessions`: custom tasks, saved session presets, and the resumable active attempt.
-- `drafts`: writing response, separate notes, timer, rubric, feedback, and version history.
-- `recordings`: local audio Blob, task reference, duration, and self-assessment.
-- `review`: unresolved flagged or incorrect question references.
-- `settings`: theme, font scale, streak goal, XP, and timer preferences.
+The database is at version 4. Upgrade steps only add stores, preserving prior records.
 
-## Package and score boundaries
+- `exams`, `documents`, and `annotations` hold imported package content, local source PDF blobs, and page notes.
+- `sessions` holds task definitions, presets, resumable attempts, and revision/Quick Practice session records.
+- `attempts` stores completed, immutable score snapshots with question, section, part, and source context.
+- `mistakes` stores one current record per exam/question; `mistakeEvents` preserves individual wrong and successful revision events.
+- `wallets`, `coinTransactions`, `shopItems`, `inventory`, and `milestones` keep spendable currency, ledger history, catalogue, ownership, and achievement records separate from XP.
+- `drafts`, `recordings`, `review`, and `settings` keep the existing writing, speaking, review, and preference data.
 
-`exam-package.js` validates package IDs, question types, required marking methods, and answer-key requirements. It accepts one `manifest.json` at any location in a ZIP, then resolves assets relative to that manifest. The ZIP writer emits uncompressed, standards-based ZIP entries; the reader also supports DEFLATE entries in current browsers.
+`db.commitAttemptWithMistakes` commits a completed attempt, unique mistake events and resulting mistake state, coin rewards, and opted-in utility consumption in one IndexedDB transaction. Purchases also update the wallet, ledger, and inventory together. The daily coin cap is configurable and starts at 35. XP is never spent as currency.
 
-`score.js` returns one of six response states: correct, partial, incorrect, unanswered, manual, or unavailable. Manual and unavailable-key responses are excluded from the percentage denominator. No answer key is guessed.
+## Exam and PDF workspace
 
-## Progression
+`exam-package.js` validates JSON and HSG Pack files, answer-key rules, and referenced assets. `pdf-viewer.js` uses the local PDF.js 6.5.438 modules and matching worker. PDF search uses selectable text; scanned pages still render. The hierarchical outline connects sections and parts to question groups and source pages. Answer state and PDF page/notes persist locally.
 
-XP is awarded for meaningful completed activity, with same-day repeated question sets receiving no repeat XP. Ranks are application milestones, not exam placement. Streaks derive from completed sessions and do not remove previously earned XP or achievements.
+## Scoring, mistakes, and analytics
+
+`score.js` returns correct, partial, incorrect, unanswered, manual, or unavailable states. Manual and unavailable answers do not create Mistake Bank records or enter automatic-score denominators. Errors create a canonical mistake plus an event with diagnostics and source context. Successful revision moves urgent items to reinforcement; spaced successful reviews can master them, while another error returns the item to urgent.
+
+`analytics.js` derives section and part comparisons from saved attempts. `practice-progression.js` derives skill and question-type signals, unanswered rates, trends, revision streaks, and combo multipliers without modifying examination marks. Skill or question-type weakness labels require at least five automatically scored responses. Combo XP applies only to eligible optional practice progression.
 
 ## Backups
 
-Exam JSON and HSG Pack exports contain paper content and assets only. A complete application backup separately serialises application records and base64-encodes binary recordings/assets. Restore validates every included examination before replacing stores in a single IndexedDB transaction.
+Complete backup version 4 serializes all stores and base64-encodes binary exam assets, recordings, and PDFs. Restore accepts versions 1–4, supplies defaults for stores introduced later, validates included exams, and replaces data in one transaction.

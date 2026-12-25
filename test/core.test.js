@@ -84,3 +84,149 @@ test('partial multi-answer marking and progression are bounded', () => {
   assert.equal(xpForAttempt({ kind: 'practice', durationSeconds: 15 }), 0);
   assert.equal(xpForAttempt({ kind: 'exam', durationSeconds: 100 }), 45);
 });
+
+import { collectIndexedAnswer, isBlankAnswer } from '../src/answer-state.js';
+import { localDateKey, activitySummary } from '../src/progress.js';
+
+test('indexed answer collection handles matching and cloze fields using DOMStringMap keys', () => {
+  const fields = [
+    { dataset: { blankIndex: '0' }, value: 'despite' },
+    { dataset: { blankIndex: '1' }, value: '' },
+    { dataset: { blankIndex: '2' }, value: 'whereas' }
+  ];
+  assert.deepEqual(collectIndexedAnswer(fields, 'blankIndex'), ['despite', '', 'whereas']);
+  const matches = [
+    { dataset: { matchIndex: '0' }, value: 'heading-c' },
+    { dataset: { matchIndex: '1' }, value: 'heading-a' }
+  ];
+  assert.deepEqual(collectIndexedAnswer(matches, 'matchIndex'), ['heading-c', 'heading-a']);
+});
+
+test('indexed answer collection rejects invalid indexes without native Invalid array length errors', () => {
+  assert.throws(() => collectIndexedAnswer([{ dataset: { blankIndex: '-1' }, value: 'x' }], 'blankIndex'), /Invalid blankIndex/);
+  assert.throws(() => collectIndexedAnswer([{ dataset: { matchIndex: 'not-a-number' }, value: 'x' }], 'matchIndex'), /Invalid matchIndex/);
+  assert.throws(() => collectIndexedAnswer([{ dataset: { blankIndex: '10000' }, value: 'x' }], 'blankIndex'), /Invalid blankIndex/);
+  assert.deepEqual(collectIndexedAnswer([], 'blankIndex'), []);
+});
+
+test('blank array responses are recognised, while partially completed arrays are retained', () => {
+  assert.equal(isBlankAnswer(['', null, undefined]), true);
+  assert.equal(isBlankAnswer(['', 'answer']), false);
+  assert.equal(isBlankAnswer('answer'), false);
+});
+
+test('local calendar keys and streaks use local dates rather than UTC date boundaries', () => {
+  const late = new Date(2026, 11, 24, 23, 55);
+  const early = new Date(2026, 11, 25, 0, 5);
+  assert.equal(localDateKey(late), '2026-12-24');
+  assert.equal(localDateKey(early), '2026-12-25');
+  assert.equal(localDateKey(new Date('invalid')), null);
+  const today = new Date();
+  const yesterday = new Date(today); yesterday.setDate(yesterday.getDate() - 1);
+  const summary = activitySummary([
+    { finishedAt: new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12).getTime() },
+    { finishedAt: new Date(yesterday.getFullYear(), yesterday.getMonth(), yesterday.getDate(), 12).getTime() }
+  ]);
+  assert.equal(summary.streak, 2);
+});
+
+test('multi-blank, matching and ordering responses are graded positionally', () => {
+  const question = { type: 'matching-headings', marks: 3, acceptedAnswers: [['A', 'B', 'C']], marking: { method: 'exact' } };
+  assert.equal(gradeQuestion(question, ['A', 'B', 'C']).status, 'correct');
+  assert.equal(gradeQuestion(question, ['B', 'A', 'C']).status, 'incorrect');
+  const cloze = { type: 'open-cloze', marks: 2, acceptedAnswers: [['despite', 'whereas']], marking: { method: 'normalized' } };
+  assert.equal(gradeQuestion(cloze, ['despite', 'whereas']).status, 'correct');
+  assert.equal(gradeQuestion(cloze, ['whereas', 'despite']).status, 'incorrect');
+});
+
+test('multiple-select responses remain order-insensitive', () => {
+  const question = { type: 'multiple-select', marks: 2, acceptedAnswers: [['A', 'C']], marking: { method: 'exact' } };
+  assert.equal(gradeQuestion(question, ['C', 'A']).status, 'correct');
+  assert.equal(gradeQuestion(question, ['A', 'B']).status, 'incorrect');
+});
+
+test('partial credit for matching and cloze respects answer positions', () => {
+  const question = { type: 'matching', marks: 3, acceptedAnswers: [['A', 'B', 'C']], marking: { method: 'partial' } };
+  assert.equal(gradeQuestion(question, ['A', 'X', 'C']).earned, 1);
+  assert.equal(gradeQuestion(question, ['B', 'A', 'C']).earned, 0);
+  const multipleChoice = { type: 'multiple-select', marks: 2, acceptedAnswers: [['A', 'C']], marking: { method: 'partial' } };
+  assert.equal(gradeQuestion(multipleChoice, ['A']).earned, 1);
+  assert.equal(gradeQuestion(multipleChoice, ['A', 'B']).earned, 0);
+});
+
+test('matching question packages must include renderable items and selectable options', () => {
+  const bad = structuredClone(demo);
+  const question = bad.exam.sections[0].tasks[0].questions[0];
+  question.type = 'matching-headings';
+  delete question.items;
+  delete question.options;
+  const result = validateExam(bad);
+  assert.equal(result.ok, false);
+  assert.ok(result.errors.some(error => error.path.endsWith('.items')));
+  assert.ok(result.errors.some(error => error.path.endsWith('.options')));
+});
+
+test('unknown question types are rejected while the documented custom type remains importable', () => {
+  const unknown = structuredClone(demo);
+  unknown.exam.sections[0].tasks[0].questions[0].type = 'drag-and-drop-hotspot';
+  assert.equal(validateExam(unknown).ok, false);
+  const custom = structuredClone(demo);
+  custom.exam.sections[0].tasks[0].questions[0].type = 'custom';
+  assert.equal(validateExam(custom).ok, true);
+});
+
+test('app entry point invokes init so the application cannot silently remain blank', async () => {
+  const source = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(source, /void\s+init\(\)\s*;\s*$/);
+});
+
+test('validator reports malformed nested structures as validation errors instead of throwing', () => {
+  const malformed = structuredClone(demo);
+  malformed.exam.sections[0].tasks[0].questions[0] = null;
+  const result = validateExam(malformed);
+  assert.equal(result.ok, false);
+  assert.ok(result.errors.some(error => /Each question must be an object/.test(error.message)));
+
+  const malformedSection = structuredClone(demo);
+  malformedSection.exam.sections[0] = null;
+  const sectionResult = validateExam(malformedSection);
+  assert.equal(sectionResult.ok, false);
+  assert.ok(sectionResult.errors.some(error => /Each section must be an object/.test(error.message)));
+});
+
+test('missing image assets referenced in passage content are reported during preview', () => {
+  const withImage = structuredClone(demo);
+  withImage.exam.sections[0].tasks[0].content = [
+    { type: 'image', asset: { path: 'assets/images/missing-figure.png' }, alt: 'Figure' }
+  ];
+  const result = validateExam(withImage);
+  assert.ok(result.warnings.some(warning => warning.message.includes('assets/images/missing-figure.png')));
+});
+
+test('partial multiple-select scoring does not award duplicate selections twice', () => {
+  const question = { type: 'multiple-select', marks: 2, acceptedAnswers: [['A', 'C']], marking: { method: 'partial' } };
+  assert.equal(gradeQuestion(question, ['A', 'A']).earned, 0);
+  assert.equal(gradeQuestion(question, ['A', 'A', 'C']).earned, 1);
+  assert.equal(gradeQuestion(question, ['A', 'C']).earned, 2);
+});
+
+test('questions without explicit marks safely default to one mark', () => {
+  const result = gradeQuestion({ marking: { method: 'exact' }, acceptedAnswers: ['yes'] }, 'yes');
+  assert.equal(result.max, 1);
+  assert.equal(result.earned, 1);
+});
+
+test('unsupported passage block layouts are rejected instead of silently disappearing', () => {
+  const malformed = structuredClone(demo);
+  malformed.exam.sections[0].tasks[0].content = [{ type: 'diagram-hotspot', text: 'This renderer does not support this block.' }];
+  const result = validateExam(malformed);
+  assert.equal(result.ok, false);
+  assert.ok(result.errors.some(error => error.path.endsWith('.content[0].type')));
+});
+
+test('top-level image assets are warned when they are not placed in task content', () => {
+  const withImage = structuredClone(demo);
+  withImage.exam.sections[0].tasks[0].images = [{ path: 'assets/images/figure.png' }];
+  const result = validateExam(withImage);
+  assert.ok(result.warnings.some(warning => warning.message.includes('not placed in task.content')));
+});
